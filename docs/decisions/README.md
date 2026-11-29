@@ -16,3 +16,4 @@
 | [0012](0012-guided-flow-one-thing-per-screen.md) | Replace the long result page with a guided flow, one thing per screen | Accepted |
 | [0013](0013-cap-decoded-image-size.md) | Refuse images over 40 megapixels before decoding them | Accepted, amended by 0014 |
 | [0014](0014-decode-at-most-two-photos-at-once.md) | Decode at most two photos at once, each under 12 megapixels | Accepted |
+| [0015](0015-next-month-plan-in-the-browser.md) | Warn before the 200-unit limit; plan worked out in the browser, last reading kept on the phone | Accepted |

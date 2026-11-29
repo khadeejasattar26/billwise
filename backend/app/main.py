@@ -3,7 +3,7 @@
 import json
 import logging
 import os
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -137,12 +137,14 @@ def check_limit(request: Request, bucket: str, per_hour: int, per_day_total: int
         raise ApiError(429, "rate_limited", "Too many requests from you. Please wait an hour and try again.")
 
 
-@app.post("/bills", status_code=201)
-def upload_bill(request: Request, image: UploadFile = File(...), consent: bool = Form(False),
-                llm=Depends(get_llm)):
+def read_photo(request: Request, image: UploadFile, consent: bool, subject: str) -> tuple[bytes, str]:
+    """Checks every photo upload shares, cheapest first: type, size, consent, then the visitor's limit.
+
+    Bill and meter photos share one upload limit, since both cost a vision-model call.
+    """
     suffix = Path(image.filename or "").suffix.lower()
     if suffix not in MEDIA_TYPES:
-        raise ApiError(415, "unsupported_file_type", "Upload a .jpg, .jpeg or .png photo of the bill.")
+        raise ApiError(415, "unsupported_file_type", f"Upload a .jpg, .jpeg or .png photo of the {subject}.")
     image_bytes = image.file.read(MAX_UPLOAD_BYTES + 1)
     if len(image_bytes) > MAX_UPLOAD_BYTES:
         raise ApiError(413, "file_too_large", "The image is larger than 5 MB.")
@@ -150,17 +152,32 @@ def upload_bill(request: Request, image: UploadFile = File(...), consent: bool =
         # The page's checkbox: own bill (or permission), and agreement to send the photo to OpenAI (USA).
         raise ApiError(400, "consent_required", "Please confirm the consent checkbox before uploading.")
     check_limit(request, "upload", UPLOADS_PER_HOUR, UPLOADS_PER_DAY_TOTAL)
+    return image_bytes, MEDIA_TYPES[suffix]
 
+
+@contextmanager
+def decoding():
+    """Hold one decode slot, turning image problems into API errors.
+
+    Only DECODE_SLOTS photos are decoded at once, so parallel uploads can't add up past 512 MB.
+    """
     try:
-        # Only DECODE_SLOTS photos are decoded at once, so parallel uploads can't add up past 512 MB.
         with vision.decode_slot():
-            llm_image, llm_media_type = vision.shrink_for_llm(image_bytes, MEDIA_TYPES[suffix])
-            # OCR_MODE=off skips OpenCV + Tesseract: on a 0.1-CPU free host they took 1-6 minutes per photo.
-            ocr_text = ocr.read_text(vision.clean(image_bytes)) if OCR_MODE != "off" else ""
+            yield
     except vision.ImageDecodeError as exc:
         raise ApiError(400, "unreadable_image", str(exc))
     except vision.ServerBusyError as exc:
         raise ApiError(503, "server_busy", str(exc))
+
+
+@app.post("/bills", status_code=201)
+def upload_bill(request: Request, image: UploadFile = File(...), consent: bool = Form(False),
+                llm=Depends(get_llm)):
+    image_bytes, media_type = read_photo(request, image, consent, "bill")
+    with decoding():
+        llm_image, llm_media_type = vision.shrink_for_llm(image_bytes, media_type)
+        # OCR_MODE=off skips OpenCV + Tesseract: on a 0.1-CPU free host they took 1-6 minutes per photo.
+        ocr_text = ocr.read_text(vision.clean(image_bytes)) if OCR_MODE != "off" else ""
 
     previous_bill = db.previous_bill if STORAGE != "off" else (lambda account, month: None)
     graph = build_graph(llm, previous_bill)
@@ -202,6 +219,25 @@ def upload_bill(request: Request, image: UploadFile = File(...), consent: bool =
         "reminder_scheduled": reminder_scheduled,
         "stored": STORAGE != "off",
     }
+
+
+@app.post("/meter")
+def read_meter(request: Request, image: UploadFile = File(...), consent: bool = Form(False),
+               llm=Depends(get_llm)):
+    """The units total on a meter photo, for the mid-month check (decision 0015).
+
+    Only the number comes back. The browser holds the last bill's reading and does the sums, so the
+    server stores nothing and a typed-in reading never needs this endpoint.
+    """
+    image_bytes, media_type = read_photo(request, image, consent, "meter")
+    with decoding():
+        llm_image, llm_media_type = vision.shrink_for_llm(image_bytes, media_type)
+    meter = llm.read_meter(llm_image, llm_media_type)
+    if not meter.is_meter:
+        raise ApiError(422, "not_a_meter", "This photo does not look like an electricity meter.")
+    if meter.reading is None or meter.reading < 0:
+        raise ApiError(422, "meter_not_read", "Could not read the units on this meter. Type the number instead.")
+    return {"reading": meter.reading}
 
 
 @app.get("/bills/{public_id}/history")

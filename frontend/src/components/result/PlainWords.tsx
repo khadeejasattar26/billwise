@@ -17,17 +17,18 @@ export function PlainWords({ text, lang, t }: { text: string; lang: Lang; t: Str
   )
 }
 
-function ListenButton({ text, lang, t }: { text: string; lang: Lang; t: Strings }) {
+/** Reads `text` aloud. `onDark` picks the style for the dark answer panel or a white card. */
+export function ListenButton({ text, lang, t, onDark = true }: { text: string; lang: Lang; t: Strings; onDark?: boolean }) {
   const { state, toggle } = useSpeech(text, lang)
   const playing = state === 'playing'
   return (
     <div>
       <button type="button" onClick={toggle} aria-pressed={playing}
-              className={`${button.light} min-h-12 px-4 py-1.5 text-base`}>
+              className={`${onDark ? button.light : button.secondary} min-h-12 px-4 py-1.5 text-base`}>
         {playing ? <StopIcon className="size-5" /> : <SpeakerIcon className="size-5" />}
         <span>{playing ? t.stop : state === 'loading' ? t.listenLoading : t.listen}</span>
       </button>
-      {state === 'failed' && <p role="status" className="mt-2 max-w-xs text-base text-brand-100">{t.listenFailed}</p>}
+      {state === 'failed' && <p role="status" className={`mt-2 max-w-xs text-base ${onDark ? 'text-brand-100' : 'text-slate-700'}`}>{t.listenFailed}</p>}
     </div>
   )
 }

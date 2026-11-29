@@ -2,27 +2,30 @@ import type { UploadResult } from '../api'
 import { FlowLayout } from '../components/layout/FlowLayout'
 import { PayCard } from '../components/result/PayCard'
 import { PlainWords } from '../components/result/PlainWords'
+import { PlanCard } from '../components/result/PlanCard'
 import { WarningsBox } from '../components/result/WarningsBox'
 import { AlertIcon, CameraIcon, ChartIcon, MessageIcon } from '../components/ui/icons'
 import { button, card } from '../components/ui/styles'
 import { discoName, insightText, type Lang, type Strings } from '../i18n'
+import { nextMonthPlan } from '../lib/plan'
 
 const IMPORTANT = ['arrears', 'unprotected_because', 'unprotected', 'over_limit']
 
 type Props = {
-  result: UploadResult; sample: boolean; lang: Lang; t: Strings
-  onBack: () => void; onDetails: () => void; onAsk: () => void; onNewBill: () => void
+  result: UploadResult; sample: boolean; today: string; lang: Lang; t: Strings
+  onBack: () => void; onDetails: () => void; onAsk: () => void; onNewBill: () => void; onMeter: () => void
 }
 
 /**
  * Progressive disclosure (NN/g): only what matters first: how much, by when, the main reason and a
  * way to listen. Everything else is one tap away on the details screen.
  */
-export function AnswerScreen({ result, sample, lang, t, onBack, onDetails, onAsk, onNewBill }: Props) {
+export function AnswerScreen({ result, sample, today, lang, t, onBack, onDetails, onAsk, onNewBill, onMeter }: Props) {
   const { bill, fields } = result
   const explanation = lang === 'ur' && bill.explanation_ur ? bill.explanation_ur : bill.explanation
   const main = result.insights.filter((i) => IMPORTANT.includes(i.code)).slice(0, 2)
   const company = discoName(fields.disco, lang)
+  const plan = nextMonthPlan(fields)
   const action = 'min-h-14 w-full px-4 py-1.5 text-lg'
   return (
     <FlowLayout t={t} title={t.answerTitle} onBack={onBack}>
@@ -47,6 +50,7 @@ export function AnswerScreen({ result, sample, lang, t, onBack, onDetails, onAsk
           </ul>
         </section>
       )}
+      {plan && <PlanCard plan={plan} today={today} sample={sample} lang={lang} t={t} onCheckMeter={onMeter} />}
       <button type="button" onClick={onNewBill} className={`${button.primary} ${action}`}><CameraIcon className="size-5 shrink-0" /> {t.newBillCta}</button>
       <p className="text-sm text-slate-600">{t.footerDisclaimer}</p>
     </FlowLayout>

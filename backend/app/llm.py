@@ -1,7 +1,7 @@
 """LLM calls. Default: a local Ollama server (free, no key, bill data stays on the machine).
 
 Set LLM_PROVIDER=openai to use GPT instead (see llm_openai.py). Both classes expose the same
-four methods, so the agent and API never know which one they are talking to.
+methods, so the agent and API never know which one they are talking to.
 """
 
 import json
@@ -12,7 +12,8 @@ import ollama
 from pydantic import ValidationError
 
 from .insights import history_summary, insight_sentences
-from .schemas import BillFields, Comparison, Explanation, Insight, cost_per_unit, energy_cost_per_unit
+from .schemas import (BillFields, Comparison, Explanation, Insight, MeterReading, cost_per_unit,
+                      energy_cost_per_unit)
 
 # qwen2.5vl reads both text and images, so one model covers OCR-text extraction and the vision retry.
 DEFAULT_MODEL = "qwen2.5vl:3b"
@@ -28,6 +29,7 @@ copy only the number, without spaces
 - billing_month: "Billing Month", "Bill Month" / بلنگ کا مہینہ
 - previous_reading: "Previous Reading" / سابقہ ریڈنگ
 - current_reading: "Current Reading", "Present Reading" / موجودہ ریڈنگ
+- reading_date: "Reading Date" / ریڈنگ کی تاریخ (when the meter was read; not the issue date or due date)
 - units: "Units Consumed", "Units" / استعمال شدہ یونٹ
 - amount: "Amount Payable", "Payable Within Due Date" / قابل ادا رقم
 - due_date: "Due Date" / آخری تاریخ / مقررہ تاریخ
@@ -48,11 +50,22 @@ amount is the total payable within the due date ("Payable Within Due Date", "Gra
 Copy values exactly as printed. Do not calculate or correct anything: if the printed units \
 disagree with the meter readings, report the printed units anyway; a separate checker handles that.
 Dates: billing_month is the first day of the billing month (OCT 2026 -> 2026-10-01); \
-due_date is YYYY-MM-DD (08 NOV 2026 -> 2026-11-08).
+due_date and reading_date are YYYY-MM-DD (08 NOV 2026 -> 2026-11-08).
 Amounts are in PKR as a plain number without commas (7,850.00 -> 7850.0).
 Use null only when a label is missing or its value is unreadable. Never invent or guess a value.
 If the image is not an electricity bill (a blank page, a random photo, a menu, a receipt) or its text \
 cannot be read, set is_electricity_bill to false and every other field to null. Reply with JSON only."""
+
+METER_SYSTEM = """You read the units total from a photo of a Pakistani electricity meter, for a household \
+checking how many units it has used since its last bill.
+- Digital meters scroll through screens (date, time, voltage, MDI, kWh). Report a reading only when the \
+display shows the cumulative energy total: labelled kWh, or with the code 1.8.0 or 15.8.0. Otherwise set \
+reading to null.
+- Older drum meters: read the black digits left to right. Leave out a red last digit or any digit after a \
+decimal point; those are tenths.
+- reading is a whole number without leading zeros (002345.6 kWh -> 2345).
+- Never guess a digit you cannot see. If any digit is unclear, set reading to null.
+- If the photo is not an electricity meter, set is_meter to false and reading to null. Reply with JSON only."""
 
 EXPLAIN_RULES = """You explain an electricity bill to an ordinary Pakistani household, often older \
 people with little schooling.
@@ -244,6 +257,11 @@ class OllamaLLM:
     def _extract(self, user_message: dict[str, Any]) -> BillFields:
         # The history table adds ~12 rows of JSON, so extraction needs room.
         return self._structured(EXTRACT_SYSTEM, user_message, BillFields, temperature=0, max_output=1500)
+
+    def read_meter(self, image_bytes: bytes, media_type: str) -> MeterReading:
+        return self._structured(METER_SYSTEM, {"role": "user", "content": "Read the units total on this meter.",
+                                               "images": [image_bytes]},
+                                MeterReading, temperature=0, max_output=100)
 
     def _structured(self, system: str, user_message: dict[str, Any], model: type, *,
                     temperature: float, max_output: int):

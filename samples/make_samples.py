@@ -110,7 +110,8 @@ def draw_pitc_bill() -> Image.Image:
     y = section(150, "CONSUMER DETAIL")
     rows = [("REFERENCE NO", "00 00000 0000000", "حوالہ نمبر"), ("CONSUMER ID", "0000000777", "کنزیومر نمبر"),
             ("CATEGORY", "UNPROTECTED", "زمرہ"), ("TARIFF", "A-1a(01) DOMESTIC", "ٹیرف"),
-            ("BILL MONTH", "OCT 26", "مہینہ بل"), ("DUE DATE", "05 NOV 26", "مقررہ تاریخ")]
+            ("BILL MONTH", "OCT 26", "مہینہ بل"), ("READING DATE", "22 OCT 26", "ریڈنگ کی تاریخ"),
+            ("DUE DATE", "05 NOV 26", "مقررہ تاریخ")]
     for label, value, urdu_label in rows:
         d.text((60, y), label, font=bold, fill="black"); d.text((420, y), value, font=body, fill="black")
         ur(width - 60, y, urdu_label); y += 48

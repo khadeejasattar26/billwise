@@ -15,8 +15,9 @@ Many Pakistani households, especially older people, can't tell from a bill how m
 ```
 Home ─► ① Consent ─► ② Photo ─► ③ Check photo ─► (reading) ─► ④ Answer ─┬─► Details (breakdown, chart, glossary)
   │      one question  tips +     preview + blur,              amount,      ├─► Ask (ready-made questions)
-  │      one button    camera     light, size check            due date,    └─► Check another bill
-  └─► "See an example": the sample bill's answer, instantly, no upload                main reason, 🔊
+  │      one button    camera     light, size check            due date,    ├─► Check my meter (mid-month)
+  │                                                            main reason, └─► Check another bill
+  └─► "See an example": the sample bill's answer, instantly, no upload       next month's plan, 🔊
 ```
 
 - **Home:** the promise, two buttons ("check my bill", "see an example") and a preview built from the real answer components.
@@ -24,6 +25,8 @@ Home ─► ① Consent ─► ② Photo ─► ③ Check photo ─► (reading)
 - **② Photo:** three illustrated tips (flat, good light, all four corners), then **Open camera** (opens the phone camera directly) or **Choose from gallery**.
 - **③ Check photo:** the photo is checked **on the phone** before upload: sharpness (Laplacian variance), brightness and size, with thresholds measured on the sample bills. A blurry, dark or tiny photo gets "better to retake" as the main action, though it can still be used. Large phone photos (often 5–15 MB, over the 5 MB limit) are shrunk to 2,000 px before upload.
 - **④ Answer:** how much to pay, by when, the late amount, the one or two most important reasons, and the plain-words explanation with a **Listen** button (server-side Pakistani Urdu voice).
+- **Next month's plan (on the answer):** one month over 200 units costs the protected rate for 6 months, so BillWise warns *before* the next bill. From the bill alone it gives a meter number to look at halfway through the month (*"on 6 November your meter should show 5200 or less"*), the limit for the whole month, last year's units for the coming month, and how many months are left to win the lower rate back. **Remind me** downloads a calendar event (`.ics`), so the phone's own calendar reminds; no account or phone number.
+- **Check my meter:** type the meter reading, or photograph it (read on the server, only after agreeing). The browser works out units used, units left, units a day for the rest of the month, and the day the current pace passes 200, with an AC tip. The last bill's reading is kept **only on this phone** (`localStorage`) and can be deleted there; a typed reading never leaves the phone ([decision 0015](docs/decisions/0015-next-month-plan-in-the-browser.md)).
 - **Details:** all reasons, the charges breakdown, 12-month units chart with the 200-unit line, price per unit, what a unit means, a **glossary of the words on the bill** (unit, arrears, FPA, protected, LP surcharge…) and the raw fields.
 - **Ask:** **ready-made question chips** ("why is my bill high?") so nobody has to type; answers come back in Urdu, Roman Urdu or English to match.
 - **Everywhere:** back button (mirrored in Urdu), "step N of 3", the browser's back button works, a **larger-text** switch, the main action pinned to the bottom of the screen, tap targets of at least 44 px.

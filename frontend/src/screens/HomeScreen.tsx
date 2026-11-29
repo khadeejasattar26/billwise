@@ -3,13 +3,14 @@ import { Companies } from '../components/landing/Companies'
 import { Faq } from '../components/landing/Faq'
 import { HowItWorks } from '../components/landing/HowItWorks'
 import { WhatWeCheck } from '../components/landing/WhatWeCheck'
-import { BackIcon, CameraIcon, CheckIcon, SpeakerIcon } from '../components/ui/icons'
+import { BackIcon, CameraIcon, CheckIcon, MeterIcon, SpeakerIcon } from '../components/ui/icons'
 import { button, container, focusRing } from '../components/ui/styles'
 import type { Lang, Strings } from '../i18n'
 
-type Props = { lang: Lang; t: Strings; onStart: () => void; onSample: () => void }
+/** onMeter is set when this phone holds a bill's meter reading, so a returning visitor can check the meter. */
+type Props = { lang: Lang; t: Strings; onStart: () => void; onSample: () => void; onMeter?: () => void }
 
-export function HomeScreen({ lang, t, onStart, onSample }: Props) {
+export function HomeScreen({ lang, t, onStart, onSample, onMeter }: Props) {
   return (
     <>
       <section aria-labelledby="screen-title" className="home-hero text-white">
@@ -30,6 +31,11 @@ export function HomeScreen({ lang, t, onStart, onSample }: Props) {
               <button type="button" onClick={onSample} className={`inline-flex min-h-12 items-center gap-1 rounded-md px-1 text-base text-white underline decoration-white/40 underline-offset-4 hover:decoration-white ltr:font-semibold sm:px-2 sm:text-lg ${focusRing}`}>
                 {t.sampleCta} <BackIcon className="size-4 shrink-0 ltr:-scale-x-100" />
               </button>
+              {onMeter && (
+                <button type="button" onClick={onMeter} className={`inline-flex min-h-12 items-center gap-1.5 rounded-md px-1 text-base text-white underline decoration-white/40 underline-offset-4 hover:decoration-white ltr:font-semibold sm:px-2 sm:text-lg ${focusRing}`}>
+                  <MeterIcon className="size-5 shrink-0" /> {t.homeMeterCta}
+                </button>
+              )}
             </div>
             <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-0.5 text-sm text-brand-100 sm:mt-5">
               <li className="inline-flex items-center gap-1.5"><CheckIcon className="size-4 shrink-0 text-accent" />{t.freeToUse}</li>

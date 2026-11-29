@@ -33,6 +33,7 @@ class BillFields(BaseModel):
     billing_month: date | None = Field(None, description="First day of the billing month, e.g. 2026-10-01 for Oct 2026")
     previous_reading: int | None = Field(None, description="Previous meter reading in kWh")
     current_reading: int | None = Field(None, description="Current meter reading in kWh")
+    reading_date: date | None = Field(None, description="Date the current reading was taken ('Reading Date'), YYYY-MM-DD")
     units: int | None = Field(None, description="Units consumed in kWh as printed on the bill")
     amount: float | None = Field(None, description="Total amount payable within due date, in PKR")
     due_date: date | None = Field(None, description="Last date to pay without surcharge")
@@ -51,6 +52,13 @@ class BillFields(BaseModel):
     @classmethod
     def _one_spelling(cls, value: str | None) -> str | None:
         return normalize_account(value)
+
+
+class MeterReading(BaseModel):
+    """The units total shown on an electricity meter, read from a photo for the mid-month check."""
+
+    is_meter: bool = Field(..., description="False if the photo is not an electricity meter or its display cannot be read")
+    reading: int | None = Field(None, description="Cumulative kWh shown, whole units only; null if not on screen or unreadable")
 
 
 class Comparison(BaseModel):

@@ -1,9 +1,9 @@
 // The guided flow, one thing per screen (GOV.UK "question pages"). Screens live in the URL hash so
 // the browser's back button, refresh and shared links behave as people expect.
 
-export type Screen = 'home' | 'consent' | 'photo' | 'check' | 'reading' | 'answer' | 'details' | 'ask'
+export type Screen = 'home' | 'consent' | 'photo' | 'check' | 'reading' | 'answer' | 'details' | 'ask' | 'meter'
 
-const SCREENS: Screen[] = ['home', 'consent', 'photo', 'check', 'reading', 'answer', 'details', 'ask']
+const SCREENS: Screen[] = ['home', 'consent', 'photo', 'check', 'reading', 'answer', 'details', 'ask', 'meter']
 
 export function screenFromHash(hash: string): Screen {
   const name = hash.replace(/^#\/?/, '')

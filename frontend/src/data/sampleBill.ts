@@ -14,7 +14,7 @@ export const SAMPLE_RESULT: UploadResult = {
     details: { disco: 'DESCO', category: 'UNPROTECTED', current_bill: 4500, arrears: 5000, fpa: 100, taxes: 700, subsidy: 500, payable_after_due: 9800 },
   },
   fields: {
-    account_no: '0000000777', billing_month: '2026-10-01', previous_reading: 5000, current_reading: 5100, units: 100,
+    account_no: '0000000777', billing_month: '2026-10-01', previous_reading: 5000, current_reading: 5100, reading_date: '2026-10-22', units: 100,
     amount: 9600, due_date: '2026-11-05', disco: 'DESCO', category: 'UNPROTECTED', multiplying_factor: 1,
     current_bill: 4500, arrears: 5000, fpa: 100, taxes: 700, subsidy: 500, payable_after_due: 9800,
     history: [
@@ -43,3 +43,7 @@ export const SAMPLE_RESULT: UploadResult = {
   reminder_scheduled: false,
   stored: false,
 }
+
+/** "Today" for the example's meter check: halfway through the sample's next reading cycle, so the
+ *  example shows a live result instead of "your bill is too old". */
+export const SAMPLE_TODAY = '2026-11-06'

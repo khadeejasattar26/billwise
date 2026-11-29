@@ -17,6 +17,7 @@ export type BillFields = {
   billing_month: string | null
   previous_reading: number | null
   current_reading: number | null
+  reading_date: string | null
   units: number | null
   amount: number | null
   due_date: string | null
@@ -136,6 +137,16 @@ export async function askWithBill(bill: Bill, question: string): Promise<string>
     body: JSON.stringify({ question, bill: { billing_month, units, amount, due_date, warnings, details } }),
   })
   return data.answer
+}
+
+/** The units total on a meter photo, for the mid-month check. Called only after the visitor agreed to
+ *  send the photo to OpenAI; a typed-in reading never reaches the server. */
+export async function readMeter(file: File, signal?: AbortSignal): Promise<number> {
+  const form = new FormData()
+  form.append('image', file)
+  form.append('consent', 'true')
+  const data = await request<{ reading: number }>('/meter', { method: 'POST', body: form, signal })
+  return data.reading
 }
 
 /** URL of an MP3 of the text in a Pakistani Urdu (or English) voice, generated on the server.

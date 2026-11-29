@@ -1,6 +1,6 @@
 """Optional hosted LLM: OpenAI GPT through the official `openai` SDK. Paid per token.
 
-Selected with LLM_PROVIDER=openai. Same four methods and prompts as the local OllamaLLM, so the
+Selected with LLM_PROVIDER=openai. Same methods and prompts as the local OllamaLLM, so the
 agent and API do not change. The key is read from OPENAI_API_KEY in backend/.env.
 """
 
@@ -11,8 +11,9 @@ from typing import Any
 
 import openai
 
-from .llm import ANSWER_SYSTEM, EXPLAIN_SYSTEM, EXTRACT_SYSTEM, LLMError, answer_prompt, explain_facts
-from .schemas import BillFields, Comparison, Explanation, Insight
+from .llm import (ANSWER_SYSTEM, EXPLAIN_SYSTEM, EXTRACT_SYSTEM, METER_SYSTEM, LLMError, answer_prompt,
+                  explain_facts)
+from .schemas import BillFields, Comparison, Explanation, Insight, MeterReading
 
 log = logging.getLogger(__name__)
 
@@ -39,11 +40,16 @@ class OpenAILLM:
         return self._extract(prompt)
 
     def extract_from_image(self, image_bytes: bytes, media_type: str) -> BillFields:
+        return self._extract(self._image_message(image_bytes, media_type, "Read the fields from this bill photo."))
+
+    def read_meter(self, image_bytes: bytes, media_type: str) -> MeterReading:
+        content = self._image_message(image_bytes, media_type, "Read the units total on this meter.")
+        return self._structured(METER_SYSTEM, content, MeterReading)
+
+    @staticmethod
+    def _image_message(image_bytes: bytes, media_type: str, instruction: str) -> list[dict[str, Any]]:
         data_url = f"data:{media_type};base64,{base64.standard_b64encode(image_bytes).decode('ascii')}"
-        return self._extract([
-            {"type": "image_url", "image_url": {"url": data_url}},
-            {"type": "text", "text": "Read the fields from this bill photo."},
-        ])
+        return [{"type": "image_url", "image_url": {"url": data_url}}, {"type": "text", "text": instruction}]
 
     def _extract(self, content: str | list[dict[str, Any]]) -> BillFields:
         return self._structured(EXTRACT_SYSTEM, content, BillFields)
